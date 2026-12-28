@@ -1,0 +1,101 @@
+openapi: 3.1.0
+
+info:
+  title: Delivery Service API
+  version: 1.0.0
+
+paths:
+  /api/v1/deliveries:
+    post:
+      summary: Create a delivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryRequest'
+            examples:
+              valid:
+                value:
+                  targetZone: "Zone A"
+                  packageWeightKg: 3.5
+                  priority: "HIGH"
+              invalid:
+                value:
+                  targetZone: ""
+                  packageWeightKg: -2
+                  priority: "URGENT"
+      responses:
+        '202':
+          description: Delivery accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+        '422':
+          description: Invalid request
+        '503':
+          description: Kafka unavailable
+
+  /api/v1/deliveries/{deliveryId}:
+    get:
+      summary: Get delivery status
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Delivery found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+        '404':
+          description: Delivery not found
+
+components:
+  schemas:
+    DeliveryRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - targetZone
+        - packageWeightKg
+        - priority
+      properties:
+        targetZone:
+          type: string
+          minLength: 1
+          maxLength: 100
+        packageWeightKg:
+          type: number
+          exclusiveMinimum: 0
+        priority:
+          type: string
+          enum: [LOW, NORMAL, HIGH]
+
+    Delivery:
+      type: object
+      required:
+        - deliveryId
+        - targetZone
+        - packageWeightKg
+        - priority
+        - status
+      properties:
+        deliveryId:
+          type: string
+          format: uuid
+        targetZone:
+          type: string
+        packageWeightKg:
+          type: number
+        priority:
+          type: string
+          enum: [LOW, NORMAL, HIGH]
+        status:
+          type: string
+          enum: [PENDING, COMPLETED, FAILED]
